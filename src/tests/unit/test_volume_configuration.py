@@ -54,7 +54,7 @@ class VolumeConfigurationTests(BaseTestCase):
             self.assertTrue(len(cnt.containers_for_backup()) == 2)
             self.assertEqual(
                 cnt.generate_backup_mounts(),
-                {"test": {"bind": "/volumes/web/test", "mode": "ro"}},
+                ["test:/volumes/web/test:ro"],
             )
         mysql_service = cnt.get_service("mysql")
         self.assertNotEqual(mysql_service, None, msg="MySQL service not found")

@@ -134,6 +134,16 @@ class Container:
         return volumes
 
     @property
+    def bind_mounts(self) -> list:
+        """
+        Return all mounts of the container as docker bind strings.
+        Unlike ``volumes`` this keeps every mount when the same host
+        path is mounted at more than one destination.
+            ['/home/user1:/mnt/vol2:rw', ...]
+        """
+        return [f"{mount.source}:{mount.destination}:rw" for mount in self._mounts]
+
+    @property
     def backup_enabled(self) -> bool:
         """Is backup enabled for this container?"""
         return any(
@@ -271,16 +281,13 @@ class Container:
         return filtered
 
     def volumes_for_backup(self, source_prefix="/volumes", mode="ro"):
-        """Get volumes configured for backup"""
+        """Get volumes configured for backup as docker bind strings"""
         mounts = self.filter_mounts()
-        volumes = {}
-        for mount in mounts:
-            volumes[mount.source] = {
-                "bind": self.get_volume_backup_destination(mount, source_prefix),
-                "mode": mode,
-            }
-
-        return volumes
+        return [
+            f"{mount.source}:"
+            f"{self.get_volume_backup_destination(mount, source_prefix)}:{mode}"
+            for mount in mounts
+        ]
 
     def get_volume_backup_destination(self, mount, source_prefix) -> str:
         """Get the destination path for backups of the given mount"""
@@ -474,12 +481,12 @@ class RunningContainers:
         """Obtain all containers with backup enabled"""
         return [container for container in self.containers if container.backup_enabled]
 
-    def generate_backup_mounts(self, dest_prefix="/volumes") -> dict:
-        """Generate mounts for backup for the entire compose setup"""
-        mounts = {}
+    def generate_backup_mounts(self, dest_prefix="/volumes") -> list:
+        """Generate backup mounts for the compose setup as docker bind strings"""
+        mounts = []
         for container in self.containers_for_backup():
             if container.volume_backup_enabled:
-                mounts.update(
+                mounts.extend(
                     container.volumes_for_backup(source_prefix=dest_prefix, mode="ro")
                 )
 

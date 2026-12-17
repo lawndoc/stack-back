@@ -9,7 +9,7 @@ logger = logging.getLogger(__name__)
 def run(
     image: str = None,
     command: str = None,
-    volumes: dict = None,
+    volumes: list = None,
     environment: dict = None,
     labels: dict = None,
     source_container_id: str = None,
